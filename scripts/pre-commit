@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+NC='\033[0m'
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+    printf '%bError: pre-commit must run inside a Git working tree.%b\n' "$RED" "$NC" >&2
+    exit 1
+}
+
+cd "$repo_root"
+
+run_make_target() {
+    local target="$1"
+
+    printf '%bRunning make %s ...%b\n' "$BLUE" "$target" "$NC"
+    if make "$target"; then
+        printf '%bmake %s passed.%b\n' "$GREEN" "$target" "$NC"
+        return 0
+    fi
+
+    printf '%bmake %s failed. Commit aborted.%b\n' "$RED" "$target" "$NC" >&2
+    exit 1
+}
+
+run_make_target "lint"
+run_make_target "check"
+
+printf '%bAll pre-commit checks passed. Proceeding with commit.%b\n' "$GREEN" "$NC"
